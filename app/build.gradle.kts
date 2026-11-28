@@ -47,13 +47,14 @@ android {
     }
 
     buildTypes {
-        // A separate app beside the release one, so the dev build and the
-        // APK testers get can sit on one phone. The namespace (and so every
-        // class name and the settings alias) stays com.supernova.launcher.
+        // Keep the debug and development-release builds installable beside
+        // the production app. The namespace (and so every class name and the
+        // settings alias) stays com.supernova.launcher.
         debug {
             applicationIdSuffix = ".debug"
         }
         release {
+            applicationIdSuffix = ".dev"
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
