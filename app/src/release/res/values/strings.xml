@@ -1,0 +1,4 @@
+<resources>
+    <!-- Distinguish the development release from the production launcher. -->
+    <string name="app_label">Supernova Dev</string>
+</resources>
