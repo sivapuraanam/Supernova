@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <include domain="file" path="." />
+    <!-- Notification contents are sensitive study data and stay on-device. -->
+    <exclude domain="file" path="notification-study/" />
 </full-backup-content>
