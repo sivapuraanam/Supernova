@@ -105,10 +105,15 @@ internal object NotificationObservationRecorder {
             .put("canShowBadge", ranking.canShowBadge())
             .put("isAmbient", ranking.isAmbient)
             .put("matchesInterruptionFilter", ranking.matchesInterruptionFilter())
-            .put("visibilityOverride", ranking.visibilityOverride)
+            .put("lockscreenVisibilityOverride", if (android.os.Build.VERSION.SDK_INT >= 31) ranking.lockscreenVisibilityOverride else JSONObject.NULL)
             .put("suppressedVisualEffects", ranking.suppressedVisualEffects)
             .put("overrideGroupKey", ranking.overrideGroupKey)
             .put("channelId", ranking.channel?.id)
+            .put("importanceExplanation", ranking.importanceExplanation?.toString())
+            .put("isSuspended", ranking.isSuspended)
+            .put("isConversation", if (android.os.Build.VERSION.SDK_INT >= 31) ranking.isConversation else false)
+            .put("canBubble", if (android.os.Build.VERSION.SDK_INT >= 29) ranking.canBubble() else false)
+            .put("lastAudiblyAlertedMillis", if (android.os.Build.VERSION.SDK_INT >= 29) ranking.lastAudiblyAlertedMillis else JSONObject.NULL)
     }
     private fun notificationRecord(notification: Notification): JSONObject {
         val result = JSONObject()
@@ -123,6 +128,8 @@ internal object NotificationObservationRecorder {
             .put("color", notification.color)
             .put("tickerText", notification.tickerText?.toString())
             .put("timeoutAfter", notification.timeoutAfter)
+            .put("shortcutId", if (android.os.Build.VERSION.SDK_INT >= 29) notification.shortcutId else null)
+            .put("bubbleMetadataPresent", if (android.os.Build.VERSION.SDK_INT >= 29) notification.bubbleMetadata != null else false)
             .put("contentIntentPresent", notification.contentIntent != null)
             .put("deleteIntentPresent", notification.deleteIntent != null)
             .put("fullScreenIntentPresent", notification.fullScreenIntent != null)
@@ -162,7 +169,8 @@ internal object NotificationObservationRecorder {
                     .put("timestamp", message.timestamp)
                     .put("person", compatPersonRecord(message.person))
                     .put("dataMimeType", message.dataMimeType)
-                    .put("dataUri", message.dataUri?.toString()))
+                    .put("dataUri", message.dataUri?.toString())
+                    .put("extras", bundleRecord(message.extras)))
             }
         }
 
@@ -249,6 +257,11 @@ internal object NotificationObservationRecorder {
         is IntArray -> JSONArray().also { array -> value.forEach { array.put(it) } }
         is LongArray -> JSONArray().also { array -> value.forEach { array.put(it) } }
         is BooleanArray -> JSONArray().also { array -> value.forEach { array.put(it) } }
+        is ByteArray -> JSONArray().also { array -> value.forEach { array.put(it.toInt()) } }
+        is ShortArray -> JSONArray().also { array -> value.forEach { array.put(it.toInt()) } }
+        is FloatArray -> JSONArray().also { array -> value.forEach { array.put(it.toDouble()) } }
+        is DoubleArray -> JSONArray().also { array -> value.forEach { array.put(it) } }
+        is CharArray -> JSONArray().also { array -> value.forEach { array.put(it.toString()) } }
         is Array<*> -> JSONArray().also { array -> value.forEach { array.put(valueRecord(it)) } }
         is Iterable<*> -> JSONArray().also { array -> value.forEach { array.put(valueRecord(it)) } }
         is SparseArray<*> -> JSONObject().also { result ->
