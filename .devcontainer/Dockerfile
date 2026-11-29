@@ -21,7 +21,7 @@ RUN mkdir -p "${ANDROID_HOME}/cmdline-tools" \
     && echo "${ANDROID_CMDLINE_TOOLS_SHA256}  /tmp/android-commandline-tools.zip" | sha256sum -c - \
     && unzip -q /tmp/android-commandline-tools.zip -d "${ANDROID_HOME}/cmdline-tools" \
     && mv "${ANDROID_HOME}/cmdline-tools/cmdline-tools" "${ANDROID_HOME}/cmdline-tools/latest" \
-    && rm /tmp/android-commandlinetools.zip \
+    && rm /tmp/android-commandline-tools.zip \
     && yes | sdkmanager --sdk_root="${ANDROID_HOME}" --licenses >/dev/null \
     && sdkmanager --sdk_root="${ANDROID_HOME}" \
         "platform-tools" \
