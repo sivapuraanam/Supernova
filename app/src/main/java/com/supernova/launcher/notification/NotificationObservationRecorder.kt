@@ -1,18 +1,11 @@
 package com.supernova.launcher.notification
 
 import android.app.Notification
-import android.app.Person as PlatformPerson
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.drawable.Icon
-import android.net.Uri
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import android.util.SparseArray
 import androidx.core.app.NotificationCompat
-import androidx.core.app.Person as CompatPerson
-import androidx.core.graphics.drawable.IconCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -178,16 +171,8 @@ internal object NotificationObservationRecorder {
             }
         }
 
-    private fun compatPersonRecord(person: CompatPerson?): JSONObject? {
-        if (person == null) return null
-        return JSONObject()
-            .put("name", person.name?.toString())
-            .put("uri", person.uri)
-            .put("key", person.key)
-            .put("isBot", person.isBot)
-            .put("isImportant", person.isImportant)
-            .put("icon", compatIconRecord(person.icon))
-    }
+    private fun compatPersonRecord(person: androidx.core.app.Person?): JSONObject? =
+        NotificationPersonSerializer.compatPersonRecord(person)
 
     private fun actionsRecord(actions: Array<Notification.Action>?): JSONArray =
         NotificationValueSerializer.actionsRecord(actions)
