@@ -102,7 +102,10 @@ internal object NotificationObservationRecorder {
             .put("canShowBadge", ranking.canShowBadge())
             .put("isAmbient", ranking.isAmbient)
             .put("matchesInterruptionFilter", ranking.matchesInterruptionFilter())
-            .put("lockscreenVisibilityOverride", if (android.os.Build.VERSION.SDK_INT >= ANDROID_S) ranking.lockscreenVisibilityOverride else JSONObject.NULL)
+            .put(
+                "lockscreenVisibilityOverride",
+                if (android.os.Build.VERSION.SDK_INT >= ANDROID_S) ranking.lockscreenVisibilityOverride else JSONObject.NULL
+            )
             .put("suppressedVisualEffects", ranking.suppressedVisualEffects)
             .put("overrideGroupKey", ranking.overrideGroupKey)
             .put("channelId", ranking.channel?.id)
@@ -110,7 +113,10 @@ internal object NotificationObservationRecorder {
             .put("isSuspended", ranking.isSuspended)
             .put("isConversation", if (android.os.Build.VERSION.SDK_INT >= ANDROID_S) ranking.isConversation else false)
             .put("canBubble", if (android.os.Build.VERSION.SDK_INT >= ANDROID_Q) ranking.canBubble() else false)
-            .put("lastAudiblyAlertedMillis", if (android.os.Build.VERSION.SDK_INT >= ANDROID_Q) ranking.lastAudiblyAlertedMillis else JSONObject.NULL)
+            .put(
+                "lastAudiblyAlertedMillis",
+                if (android.os.Build.VERSION.SDK_INT >= ANDROID_Q) ranking.lastAudiblyAlertedMillis else JSONObject.NULL
+            )
     }
     private fun notificationRecord(notification: Notification): JSONObject {
         val result = JSONObject()
@@ -153,7 +159,7 @@ internal object NotificationObservationRecorder {
         JSONObject()
             .put("conversationTitle", style.conversationTitle?.toString())
             .put("isGroupConversation", style.isGroupConversation)
-            .put("user", NotificationValueSerializer.compatPersonRecord(style.user))
+            .put("user", NotificationPersonSerializer.compatPersonRecord(style.user))
             .put("messages", messagesRecord(style.messages))
             .put("historicMessages", messagesRecord(style.historicMessages))
     }.getOrNull()
@@ -164,15 +170,12 @@ internal object NotificationObservationRecorder {
                 array.put(JSONObject()
                     .put("text", message.text?.toString())
                     .put("timestamp", message.timestamp)
-                    .put("person", NotificationValueSerializer.compatPersonRecord(message.person))
+                    .put("person", NotificationPersonSerializer.compatPersonRecord(message.person))
                     .put("dataMimeType", message.dataMimeType)
                     .put("dataUri", message.dataUri?.toString())
                     .put("extras", bundleRecord(message.extras)))
             }
         }
-
-    private fun compatPersonRecord(person: androidx.core.app.Person?): JSONObject? =
-        NotificationPersonSerializer.compatPersonRecord(person)
 
     private fun actionsRecord(actions: Array<Notification.Action>?): JSONArray =
         NotificationValueSerializer.actionsRecord(actions)
