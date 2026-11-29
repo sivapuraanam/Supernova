@@ -18,7 +18,7 @@ internal object NotificationPersonSerializer {
             .put("icon", compatIconRecord(person.icon))
     }
 
-    private fun platformPersonRecord(person: PlatformPerson?): JSONObject? {
+    fun platformPersonRecord(person: PlatformPerson?): JSONObject? {
         if (person == null) return null
         return JSONObject()
             .put("name", person.name?.toString())
@@ -26,16 +26,7 @@ internal object NotificationPersonSerializer {
             .put("key", person.key)
             .put("isBot", person.isBot)
             .put("isImportant", person.isImportant)
-            .put("icon", iconRecord(person.icon))
-    }
-
-    private fun compatIconRecord(icon: IconCompat?): JSONObject? {
-        if (icon == null) return null
-        return JSONObject()
-            .put("type", icon.type)
-            .put("resourceId", icon.resId)
-            .put("resourcePackage", icon.resPackage)
-            .put("uri", icon.uri?.toString())
+            .put("icon", NotificationValueSerializer.iconRecord(person.icon))
     }
 
 
