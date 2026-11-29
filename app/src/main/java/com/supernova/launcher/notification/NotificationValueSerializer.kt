@@ -7,6 +7,7 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
 import android.os.Parcelable
+import android.os.Build
 import android.util.SparseArray
 import androidx.core.app.Person as CompatPerson
 import androidx.core.graphics.drawable.IconCompat
@@ -15,6 +16,7 @@ import org.json.JSONObject
 
 /** Converts notification extras and action metadata into JSON-safe values. */
 internal object NotificationValueSerializer {
+    private const val ANDROID_Q = 29
     fun bundleRecord(bundle: Bundle?): JSONObject {
         val result = JSONObject()
         if (bundle == null) return result
@@ -44,7 +46,7 @@ internal object NotificationValueSerializer {
 
     private fun platformRecord(value: Any): Any? = when (value) {
         is Bundle -> bundleRecord(value)
-        is PlatformPerson -> platformPersonRecord(value) ?: JSONObject.NULL
+        is PlatformPerson -> NotificationPersonSerializer.platformPersonRecord(value) ?: JSONObject.NULL
         is Icon -> iconRecord(value) ?: JSONObject.NULL
         is Bitmap -> bitmapRecord(value)
         else -> null
@@ -85,37 +87,6 @@ internal object NotificationValueSerializer {
             .put("value", value.toString())
     }
 
-    fun compatPersonRecord(person: CompatPerson?): JSONObject? {
-        if (person == null) return null
-        return JSONObject()
-            .put("name", person.name?.toString())
-            .put("uri", person.uri)
-            .put("key", person.key)
-            .put("isBot", person.isBot)
-            .put("isImportant", person.isImportant)
-            .put("icon", compatIconRecord(person.icon))
-    }
-
-    private fun platformPersonRecord(person: PlatformPerson?): JSONObject? {
-        if (person == null) return null
-        return JSONObject()
-            .put("name", person.name?.toString())
-            .put("uri", person.uri)
-            .put("key", person.key)
-            .put("isBot", person.isBot)
-            .put("isImportant", person.isImportant)
-            .put("icon", iconRecord(person.icon))
-    }
-
-    private fun compatIconRecord(icon: IconCompat?): JSONObject? {
-        if (icon == null) return null
-        return JSONObject()
-            .put("type", icon.type)
-            .put("resourceId", icon.resId)
-            .put("resourcePackage", icon.resPackage)
-            .put("uri", icon.uri?.toString())
-    }
-
     fun actionsRecord(actions: Array<Notification.Action>?): JSONArray =
         JSONArray().also { array ->
             actions.orEmpty().forEach { action ->
@@ -127,7 +98,7 @@ internal object NotificationValueSerializer {
         JSONObject()
             .put("title", action.title?.toString())
             .put("semanticAction", action.semanticAction)
-            .put("isContextual", action.isContextual)
+            .put("isContextual", Build.VERSION.SDK_INT >= ANDROID_Q && action.isContextual)
             .put("allowGeneratedReplies", action.allowGeneratedReplies)
             .put("showsUserInterface", action.showsUserInterface)
             .put("remoteInputs", JSONArray().also { inputs ->
