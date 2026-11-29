@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
+import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.SparseArray
 import androidx.core.app.NotificationCompat
@@ -38,12 +39,13 @@ internal object NotificationObservationRecorder {
         context: Context,
         sbn: StatusBarNotification,
         event: String,
-        removalReason: Int? = null
+        removalReason: Int? = null,
+        rankingMap: NotificationListenerService.RankingMap? = null
     ) {
         val appContext = context.applicationContext
         handler.post {
             runCatching {
-                val record = notificationRecord(sbn, event, removalReason)
+                val record = notificationRecord(sbn, event, removalReason, rankingMap)
                 val directory = File(appContext.filesDir, DIRECTORY)
                 if (!directory.exists() && !directory.mkdirs()) {
                     error("Unable to create notification study directory")
@@ -61,7 +63,8 @@ internal object NotificationObservationRecorder {
     private fun notificationRecord(
         sbn: StatusBarNotification,
         event: String,
-        removalReason: Int?
+        removalReason: Int?,
+        rankingMap: NotificationListenerService.RankingMap?
     ): JSONObject {
         val notification = sbn.notification
         val result = JSONObject()
@@ -86,9 +89,27 @@ internal object NotificationObservationRecorder {
         if (removalReason != null) {
             result.put("removalReason", removalReason)
         }
+        rankingRecord(sbn, rankingMap)?.let { result.put("ranking", it) }
         return result
     }
 
+    private fun rankingRecord(
+        sbn: StatusBarNotification,
+        rankingMap: NotificationListenerService.RankingMap?
+    ): JSONObject? {
+        val ranking = NotificationListenerService.Ranking()
+        if (rankingMap?.getRanking(sbn.key, ranking) != true) return null
+        return JSONObject()
+            .put("rank", ranking.rank)
+            .put("importance", ranking.importance)
+            .put("canShowBadge", ranking.canShowBadge())
+            .put("isAmbient", ranking.isAmbient)
+            .put("matchesInterruptionFilter", ranking.matchesInterruptionFilter())
+            .put("visibilityOverride", ranking.visibilityOverride)
+            .put("suppressedVisualEffects", ranking.suppressedVisualEffects)
+            .put("overrideGroupKey", ranking.overrideGroupKey)
+            .put("channelId", ranking.channel?.id)
+    }
     private fun notificationRecord(notification: Notification): JSONObject {
         val result = JSONObject()
             .put("when", notification.`when`)
