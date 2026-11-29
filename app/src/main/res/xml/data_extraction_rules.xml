@@ -2,6 +2,7 @@
 <data-extraction-rules>
     <cloud-backup>
         <include domain="file" path="." />
+        <exclude domain="file" path="notification-study/" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="." />
