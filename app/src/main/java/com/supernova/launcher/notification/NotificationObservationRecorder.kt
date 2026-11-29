@@ -22,6 +22,7 @@ import java.nio.charset.StandardCharsets
 internal object NotificationObservationRecorder {
     private const val DIRECTORY = "notification-study"
     private const val FILE_NAME = "notifications.jsonl"
+    private const val SCHEMA_VERSION = 1
     private const val ANDROID_Q = 29
     private const val ANDROID_R = 30
     private const val ANDROID_S = 31
@@ -64,7 +65,7 @@ internal object NotificationObservationRecorder {
     ): JSONObject {
         val notification = sbn.notification
         val result = JSONObject()
-            .put("schemaVersion", 1)
+            .put("schemaVersion", SCHEMA_VERSION)
             .put("event", event)
             .put("capturedAt", System.currentTimeMillis())
             .put("packageName", sbn.packageName)
@@ -104,7 +105,11 @@ internal object NotificationObservationRecorder {
             .put("matchesInterruptionFilter", ranking.matchesInterruptionFilter())
             .put(
                 "lockscreenVisibilityOverride",
-                if (android.os.Build.VERSION.SDK_INT >= ANDROID_S) ranking.lockscreenVisibilityOverride else JSONObject.NULL
+                if (android.os.Build.VERSION.SDK_INT >= ANDROID_S) {
+                    ranking.lockscreenVisibilityOverride
+                } else {
+                    JSONObject.NULL
+                }
             )
             .put("suppressedVisualEffects", ranking.suppressedVisualEffects)
             .put("overrideGroupKey", ranking.overrideGroupKey)
@@ -118,6 +123,7 @@ internal object NotificationObservationRecorder {
                 if (android.os.Build.VERSION.SDK_INT >= ANDROID_Q) ranking.lastAudiblyAlertedMillis else JSONObject.NULL
             )
     }
+
     private fun notificationRecord(notification: Notification): JSONObject {
         val result = JSONObject()
             .put("when", notification.`when`)
@@ -132,7 +138,10 @@ internal object NotificationObservationRecorder {
             .put("tickerText", notification.tickerText?.toString())
             .put("timeoutAfter", notification.timeoutAfter)
             .put("shortcutId", if (android.os.Build.VERSION.SDK_INT >= ANDROID_Q) notification.shortcutId else null)
-            .put("bubbleMetadataPresent", if (android.os.Build.VERSION.SDK_INT >= ANDROID_Q) notification.bubbleMetadata != null else false)
+            .put(
+                "bubbleMetadataPresent",
+                android.os.Build.VERSION.SDK_INT >= ANDROID_Q && notification.bubbleMetadata != null
+            )
             .put("contentIntentPresent", notification.contentIntent != null)
             .put("deleteIntentPresent", notification.deleteIntent != null)
             .put("fullScreenIntentPresent", notification.fullScreenIntent != null)
@@ -182,5 +191,4 @@ internal object NotificationObservationRecorder {
 
     private fun bundleRecord(bundle: Bundle?): JSONObject =
         NotificationValueSerializer.bundleRecord(bundle)
-
 }
