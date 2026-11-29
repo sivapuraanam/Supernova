@@ -59,6 +59,8 @@ class SupernovaNotificationListener : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         connected = true
+        runCatching { activeNotifications?.toList().orEmpty() }.getOrDefault(emptyList())
+            .forEach { NotificationObservationRecorder.record(this, it, "snapshot") }
         handler.removeCallbacks(refreshRunnable)
         handler.post(refreshRunnable)
     }
@@ -72,9 +74,19 @@ class SupernovaNotificationListener : NotificationListenerService() {
         super.onListenerDisconnected()
     }
 
-    override fun onNotificationPosted(sbn: StatusBarNotification?) = scheduleRefresh()
+    override fun onNotificationPosted(sbn: StatusBarNotification?, rankingMap: RankingMap?) {
+        sbn?.let { NotificationObservationRecorder.record(this, it, "posted") }
+        scheduleRefresh()
+    }
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification?) = scheduleRefresh()
+    override fun onNotificationRemoved(
+        sbn: StatusBarNotification?,
+        rankingMap: RankingMap?,
+        reason: Int
+    ) {
+        sbn?.let { NotificationObservationRecorder.record(this, it, "removed", reason) }
+        scheduleRefresh()
+    }
 
     // Whether a notification may badge lives in its ranking, and the system
     // "App icon badges" switch or a channel's badge toggle changes only that:
