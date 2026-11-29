@@ -9,8 +9,6 @@ import android.os.Bundle
 import android.os.Parcelable
 import android.os.Build
 import android.util.SparseArray
-import androidx.core.app.Person as CompatPerson
-import androidx.core.graphics.drawable.IconCompat
 import org.json.JSONArray
 import org.json.JSONObject
 
