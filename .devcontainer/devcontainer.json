@@ -12,5 +12,20 @@
       ]
     }
   },
-  "postCreateCommand": "java -version && sdkmanager --list_installed && ./gradlew --version"
+  "secrets": {
+    "SUPERNOVA_KEYSTORE_BASE64": {
+      "description": "Base64-encoded development signing keystore. Keep this private."
+    },
+    "SUPERNOVA_KEYSTORE_PASSWORD": {
+      "description": "Password for the development signing keystore."
+    },
+    "SUPERNOVA_KEY_ALIAS": {
+      "description": "Alias of the development signing key."
+    },
+    "SUPERNOVA_KEY_PASSWORD": {
+      "description": "Password for the development signing key."
+    }
+  },
+  "postCreateCommand": "java -version && sdkmanager --list_installed && ./gradlew --version",
+  "postStartCommand": "bash .devcontainer/prepare-signing.sh"
 }
