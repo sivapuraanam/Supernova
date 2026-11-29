@@ -25,6 +25,7 @@ RUN mkdir -p "${ANDROID_HOME}/cmdline-tools" \
     && yes | sdkmanager --sdk_root="${ANDROID_HOME}" --licenses >/dev/null \
     && sdkmanager --sdk_root="${ANDROID_HOME}" \
         "platform-tools" \
-        "platforms;android-37" \
+        "platforms;android-37.0" \
         "build-tools;36.0.0" \
+    && ln -s "${ANDROID_HOME}/platforms/android-37.0" "${ANDROID_HOME}/platforms/android-37" \
     && chown -R vscode:vscode "${ANDROID_HOME}"
