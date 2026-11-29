@@ -91,7 +91,7 @@ internal object NotificationObservationRecorder {
 
     private fun notificationRecord(notification: Notification): JSONObject {
         val result = JSONObject()
-            .put("when", notification.\`when\`)
+            .put("when", notification.`when`)
             .put("flags", notification.flags)
             .put("defaults", notification.defaults)
             .put("number", notification.number)
@@ -193,7 +193,7 @@ internal object NotificationObservationRecorder {
                                 })
                                 .put("allowFreeFormInput", input.allowFreeFormInput)
                                 .put("allowedDataTypes", JSONArray().also { types ->
-                                    input.allowedDataTypes.orEmpty().forEach(types::put)
+                                    input.allowedDataTypes.orEmpty().forEach { types.put(it) }
                                 }))
                         }
                     })
@@ -227,7 +227,7 @@ internal object NotificationObservationRecorder {
             .put("height", value.height)
         is IntArray -> JSONArray().also { array -> value.forEach { array.put(it) } }
         is LongArray -> JSONArray().also { array -> value.forEach { array.put(it) } }
-        is BooleanArray -> JSONArray().also { array -> value.forEach(array::put) }
+        is BooleanArray -> JSONArray().also { array -> value.forEach { array.put(it) } }
         is Array<*> -> JSONArray().also { array -> value.forEach { array.put(valueRecord(it)) } }
         is Iterable<*> -> JSONArray().also { array -> value.forEach { array.put(valueRecord(it)) } }
         is SparseArray<*> -> JSONObject().also { result ->
