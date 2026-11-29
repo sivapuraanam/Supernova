@@ -11,6 +11,7 @@ import android.service.notification.StatusBarNotification
 import android.util.SparseArray
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person as CompatPerson
+import androidx.core.graphics.drawable.IconCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -152,7 +153,7 @@ internal object NotificationObservationRecorder {
             .put("key", person.key)
             .put("isBot", person.isBot)
             .put("isImportant", person.isImportant)
-            .put("icon", iconRecord(person.icon))
+            .put("icon", compatIconRecord(person.icon))
     }
 
     private fun platformPersonRecord(person: PlatformPerson?): JSONObject? {
@@ -164,6 +165,14 @@ internal object NotificationObservationRecorder {
             .put("isBot", person.isBot)
             .put("isImportant", person.isImportant)
             .put("icon", iconRecord(person.icon))
+    }
+    private fun compatIconRecord(icon: IconCompat?): JSONObject? {
+        if (icon == null) return null
+        return JSONObject()
+            .put("type", icon.type)
+            .put("resourceId", icon.resId)
+            .put("resourcePackage", icon.resPackage)
+            .put("uri", icon.uri?.toString())
     }
     private fun actionsRecord(actions: Array<Notification.Action>?): JSONArray =
         JSONArray().also { array ->
@@ -217,7 +226,7 @@ internal object NotificationObservationRecorder {
             .put("width", value.width)
             .put("height", value.height)
         is IntArray -> JSONArray().also { array -> value.forEach { array.put(it) } }
-        is LongArray -> JSONArray().also { array -> value.forEach(array::put) }
+        is LongArray -> JSONArray().also { array -> value.forEach { array.put(it) } }
         is BooleanArray -> JSONArray().also { array -> value.forEach(array::put) }
         is Array<*> -> JSONArray().also { array -> value.forEach { array.put(valueRecord(it)) } }
         is Iterable<*> -> JSONArray().also { array -> value.forEach { array.put(valueRecord(it)) } }
