@@ -1,0 +1,16 @@
+{
+  "name": "Supernova Android development",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "remoteUser": "vscode",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "fwcd.kotlin",
+        "vscjava.vscode-java-pack"
+      ]
+    }
+  },
+  "postCreateCommand": "java -version && sdkmanager --list_installed && ./gradlew --version"
+}
