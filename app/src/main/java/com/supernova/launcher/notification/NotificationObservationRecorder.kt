@@ -1,7 +1,7 @@
 package com.supernova.launcher.notification
 
 import android.app.Notification
-import android.app.Person
+import android.app.Person as PlatformPerson
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.service.notification.StatusBarNotification
 import android.util.SparseArray
 import androidx.core.app.NotificationCompat
+import androidx.core.app.Person as CompatPerson
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -109,7 +110,7 @@ internal object NotificationObservationRecorder {
             .put("actions", actionsRecord(notification.actions))
         notification.sound?.let { result.put("sound", it.toString()) }
         notification.vibrate?.let { pattern ->
-            result.put("vibrate", JSONArray().also { array -> pattern.forEach(array::put) })
+            result.put("vibrate", JSONArray().also { array -> pattern.forEach { array.put(it) } })
         }
         notification.publicVersion?.let {
             result.put("publicVersion", JSONObject()
@@ -126,7 +127,7 @@ internal object NotificationObservationRecorder {
         JSONObject()
             .put("conversationTitle", style.conversationTitle?.toString())
             .put("isGroupConversation", style.isGroupConversation)
-            .put("user", personRecord(style.user))
+            .put("user", compatPersonRecord(style.user))
             .put("messages", messagesRecord(style.messages))
             .put("historicMessages", messagesRecord(style.historicMessages))
     }.getOrNull()
@@ -137,13 +138,13 @@ internal object NotificationObservationRecorder {
                 array.put(JSONObject()
                     .put("text", message.text?.toString())
                     .put("timestamp", message.timestamp)
-                    .put("person", personRecord(message.person))
+                    .put("person", compatPersonRecord(message.person))
                     .put("dataMimeType", message.dataMimeType)
                     .put("dataUri", message.dataUri?.toString()))
             }
         }
 
-    private fun personRecord(person: Person?): JSONObject? {
+    private fun compatPersonRecord(person: CompatPerson?): JSONObject? {
         if (person == null) return null
         return JSONObject()
             .put("name", person.name?.toString())
@@ -154,13 +155,23 @@ internal object NotificationObservationRecorder {
             .put("icon", iconRecord(person.icon))
     }
 
+    private fun platformPersonRecord(person: PlatformPerson?): JSONObject? {
+        if (person == null) return null
+        return JSONObject()
+            .put("name", person.name?.toString())
+            .put("uri", person.uri)
+            .put("key", person.key)
+            .put("isBot", person.isBot)
+            .put("isImportant", person.isImportant)
+            .put("icon", iconRecord(person.icon))
+    }
     private fun actionsRecord(actions: Array<Notification.Action>?): JSONArray =
         JSONArray().also { array ->
             actions.orEmpty().forEach { action ->
                 val item = JSONObject()
                     .put("title", action.title?.toString())
                     .put("semanticAction", action.semanticAction)
-                    .put("isContextual", action.isContextual)
+                    .put("isContextual", if (android.os.Build.VERSION.SDK_INT >= 29) action.isContextual else false)
                     .put("allowGeneratedReplies", action.allowGeneratedReplies)
                     .put("showsUserInterface", action.showsUserInterface)
                     .put("remoteInputs", JSONArray().also { inputs ->
@@ -199,13 +210,13 @@ internal object NotificationObservationRecorder {
         is Byte, is Short -> (value as Number).toInt()
         is Bundle -> bundleRecord(value)
         is Uri -> value.toString()
-        is Person -> personRecord(value) ?: JSONObject.NULL
+        is PlatformPerson -> platformPersonRecord(value) ?: JSONObject.NULL
         is Icon -> iconRecord(value) ?: JSONObject.NULL
         is Bitmap -> JSONObject()
             .put("type", "Bitmap")
             .put("width", value.width)
             .put("height", value.height)
-        is IntArray -> JSONArray().also { array -> value.forEach(array::put) }
+        is IntArray -> JSONArray().also { array -> value.forEach { array.put(it) } }
         is LongArray -> JSONArray().also { array -> value.forEach(array::put) }
         is BooleanArray -> JSONArray().also { array -> value.forEach(array::put) }
         is Array<*> -> JSONArray().also { array -> value.forEach { array.put(valueRecord(it)) } }
