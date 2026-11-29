@@ -60,7 +60,7 @@ class SupernovaNotificationListener : NotificationListenerService() {
         super.onListenerConnected()
         connected = true
         runCatching { activeNotifications?.toList().orEmpty() }.getOrDefault(emptyList())
-            .forEach { NotificationObservationRecorder.record(this, it, "snapshot") }
+            .forEach { NotificationObservationRecorder.record(this, it, "snapshot", rankingMap = currentRanking) }
         handler.removeCallbacks(refreshRunnable)
         handler.post(refreshRunnable)
     }
@@ -74,17 +74,20 @@ class SupernovaNotificationListener : NotificationListenerService() {
         super.onListenerDisconnected()
     }
 
-    override fun onNotificationPosted(sbn: StatusBarNotification?, rankingMap: RankingMap?) {
-        sbn?.let { NotificationObservationRecorder.record(this, it, "posted") }
+    override fun onNotificationPosted(
+        sbn: StatusBarNotification?,
+        rankingMap: NotificationListenerService.RankingMap?
+    ) {
+        sbn?.let { NotificationObservationRecorder.record(this, it, "posted", rankingMap = rankingMap) }
         scheduleRefresh()
     }
 
     override fun onNotificationRemoved(
         sbn: StatusBarNotification?,
-        rankingMap: RankingMap?,
+        rankingMap: NotificationListenerService.RankingMap?,
         reason: Int
     ) {
-        sbn?.let { NotificationObservationRecorder.record(this, it, "removed", reason) }
+        sbn?.let { NotificationObservationRecorder.record(this, it, "removed", reason, rankingMap) }
         scheduleRefresh()
     }
 
