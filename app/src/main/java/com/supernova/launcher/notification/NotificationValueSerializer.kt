@@ -15,6 +15,7 @@ import org.json.JSONObject
 /** Converts notification extras and action metadata into JSON-safe values. */
 internal object NotificationValueSerializer {
     private const val ANDROID_Q = 29
+    private const val EXTRA_SHOWS_USER_INTERFACE = "android.support.action.showsUserInterface"
     fun bundleRecord(bundle: Bundle?): JSONObject {
         val result = JSONObject()
         if (bundle == null) return result
@@ -98,7 +99,8 @@ internal object NotificationValueSerializer {
             .put("semanticAction", action.semanticAction)
             .put("isContextual", Build.VERSION.SDK_INT >= ANDROID_Q && action.isContextual)
             .put("allowGeneratedReplies", action.allowGeneratedReplies)
-            .put("showsUserInterface", action.showsUserInterface)
+            .put("showsUserInterface", action.extras.getBoolean(EXTRA_SHOWS_USER_INTERFACE, true))
+            .put("extras", bundleRecord(action.extras))
             .put("remoteInputs", JSONArray().also { inputs ->
                 action.remoteInputs.orEmpty().forEach { input ->
                     inputs.put(JSONObject()
