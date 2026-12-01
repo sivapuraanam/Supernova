@@ -12,14 +12,14 @@ USER root
 RUN grep -rl 'dl.yarnpkg.com' /etc/apt/sources.list.d 2>/dev/null \
         | xargs -r rm -f \
     && apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl unzip \
+    && apt-get install -y --no-install-recommends ca-certificates curl unzip openjdk-17-jdk \
     && rm -rf /var/lib/apt/lists/*
 
 RUN mkdir -p "${ANDROID_HOME}/cmdline-tools" \
     && curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_CMDLINE_TOOLS_VERSION}_latest.zip" \
         -o /tmp/android-commandline-tools.zip \
     && echo "${ANDROID_CMDLINE_TOOLS_SHA256}  /tmp/android-commandline-tools.zip" | sha256sum -c - \
-    && unzip -q /tmp/android-commandline-tools.zip -d "${ANDROID_HOME}/cmdline-tools" \
+    && unzip -q /tmp/android-commandlinetools.zip -d "${ANDROID_HOME}/cmdline-tools" \
     && mv "${ANDROID_HOME}/cmdline-tools/cmdline-tools" "${ANDROID_HOME}/cmdline-tools/latest" \
     && rm /tmp/android-commandline-tools.zip \
     && yes | sdkmanager --sdk_root="${ANDROID_HOME}" --licenses >/dev/null \
