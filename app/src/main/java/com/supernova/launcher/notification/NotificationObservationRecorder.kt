@@ -73,7 +73,7 @@ internal object NotificationObservationRecorder {
             .put("key", sbn.key)
             .put("id", sbn.id)
             .put("tag", sbn.tag)
-            .put("userId", sbn.user.identifier)
+            .put("userId", notificationUserId(sbn))
             .put("postTime", sbn.postTime)
             .put("groupKey", sbn.groupKey)
             .put("isGroup", sbn.isGroup)
@@ -90,6 +90,15 @@ internal object NotificationObservationRecorder {
         rankingRecord(sbn, rankingMap)?.let { result.put("ranking", it) }
         return result
     }
+
+
+    /**
+     * StatusBarNotification exposes the numeric user ID through this legacy
+     * API. UserHandle intentionally does not expose its numeric identifier
+     * through the public SDK.
+     */
+    @Suppress("DEPRECATION")
+    private fun notificationUserId(sbn: StatusBarNotification): Int = sbn.userId
 
     private fun rankingRecord(
         sbn: StatusBarNotification,
