@@ -31,7 +31,7 @@ import java.nio.charset.StandardCharsets
  */
 internal object NotificationObservationRecorder {
     private const val FILE_NAME = "notifications.jsonl"
-    private const val RELATIVE_DIRECTORY = "${Environment.DIRECTORY_DOWNLOADS}/Supernova/"
+    private val RELATIVE_DIRECTORY = "${Environment.DIRECTORY_DOWNLOADS}/Supernova/"
     private const val MIME_TYPE = "application/x-ndjson"
     private const val SCHEMA_VERSION = 1
     private const val ANDROID_Q = 29
