@@ -19,7 +19,7 @@ RUN mkdir -p "${ANDROID_HOME}/cmdline-tools" \
     && curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_CMDLINE_TOOLS_VERSION}_latest.zip" \
         -o /tmp/android-commandline-tools.zip \
     && echo "${ANDROID_CMDLINE_TOOLS_SHA256}  /tmp/android-commandline-tools.zip" | sha256sum -c - \
-    && unzip -q /tmp/android-commandlinetools.zip -d "${ANDROID_HOME}/cmdline-tools" \
+    && unzip -q /tmp/android-commandline-tools.zip -d "${ANDROID_HOME}/cmdline-tools" \
     && mv "${ANDROID_HOME}/cmdline-tools/cmdline-tools" "${ANDROID_HOME}/cmdline-tools/latest" \
     && rm /tmp/android-commandline-tools.zip \
     && yes | sdkmanager --sdk_root="${ANDROID_HOME}" --licenses >/dev/null \
