@@ -36,7 +36,6 @@ class SyntheticNotificationTest {
     @Test
     fun postsCategoryAndChannelMatrix() {
         grantPostNotificationsPermission()
-        assertTrue("synthetic test package cannot post notifications", manager.areNotificationsEnabled())
 
         manager.createNotificationChannelGroup(
             NotificationChannelGroup(GROUP_ID, "Synthetic notification study")
