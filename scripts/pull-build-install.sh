@@ -57,4 +57,4 @@ DEVICE_COUNT="$(su -c "$ADB devices" | awk 'NR > 1 && $2 == "device" { count++ }
 printf '\n==> Installing debug APK\n'
 su -c "$ADB install -t -r '$APK'"
 
-printf '\nInstalled successfully: $PACKAGE\n'
+printf '\nInstalled successfully: %s\n' "$PACKAGE"
