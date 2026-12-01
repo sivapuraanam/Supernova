@@ -11,6 +11,8 @@ set -euo pipefail
 BRANCH="notification-classification"
 PACKAGE="com.supernova.launcher.debug"
 APK_RELATIVE="app/build/outputs/apk/debug/app-debug.apk"
+ADB_SERVER_SOCKET="tcp:localhost:5037"
+export ADB_SERVER_SOCKET
 
 fail() {
   printf 'ERROR: %s\n' "$*" >&2
@@ -19,7 +21,6 @@ fail() {
 
 command -v git >/dev/null 2>&1 || fail "git is not installed."
 command -v java >/dev/null 2>&1 || fail "Java is not installed. Install JDK 17."
-command -v su >/dev/null 2>&1 || fail "su is required to use the existing root-owned ADB authorization."
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || fail "Run this script inside the Supernova Git checkout."
 cd "$ROOT"
@@ -40,8 +41,9 @@ printf '\n==> Building debug APK\n'
 APK="$ROOT/$APK_RELATIVE"
 [[ -s "$APK" ]] || fail "Build completed but APK was not found at $APK."
 
-# Prefer Ubuntu's ARM64-compatible ADB. Run ADB as root because the phone's
-# wireless-debugging authorization was paired under the root account.
+# Use Ubuntu's ARM64-compatible ADB client, connected to the ADB server
+# already running as root. This reuses root's wireless authorization without
+# requiring the developer account to know or enter the root password.
 if [[ -x /usr/bin/adb ]]; then
   ADB=/usr/bin/adb
 elif [[ -x /usr/lib/android-sdk/platform-tools/adb ]]; then
@@ -51,10 +53,11 @@ else
 fi
 
 printf '\n==> Checking the connected phone\n'
-DEVICE_COUNT="$(su -c "$ADB devices" | awk 'NR > 1 && $2 == "device" { count++ } END { print count+0 }')"
-[[ "$DEVICE_COUNT" -eq 1 ]] || fail "Expected exactly one online ADB device; found $DEVICE_COUNT. Reconnect the phone with root ADB, then retry."
+DEVICE_OUTPUT="$("$ADB" devices)" || fail "Could not contact the ADB server at $ADB_SERVER_SOCKET. Make sure the root-owned ADB server is running."
+DEVICE_COUNT="$(printf '%s\n' "$DEVICE_OUTPUT" | awk 'NR > 1 && $2 == "device" { count++ } END { print count+0 }')"
+[[ "$DEVICE_COUNT" -eq 1 ]] || fail "Expected exactly one online ADB device; found $DEVICE_COUNT. Reconnect the phone and retry."
 
 printf '\n==> Installing debug APK\n'
-su -c "$ADB install -t -r '$APK'"
+"$ADB" install -t -r "$APK"
 
 printf '\nInstalled successfully: %s\n' "$PACKAGE"
