@@ -99,7 +99,7 @@ internal object NotificationObservationRecorder {
 
         resolver.openOutputStream(fileUri, "wa")?.bufferedWriter(StandardCharsets.UTF_8)?.use { writer ->
             writer.append(record.toString())
-            writer.append('\\n')
+            writer.append('\n')
         } ?: error("Unable to open notification study file in Downloads")
     }
 
@@ -115,7 +115,7 @@ internal object NotificationObservationRecorder {
         FileOutputStream(File(directory, FILE_NAME), true).use { stream ->
             OutputStreamWriter(stream, StandardCharsets.UTF_8).use { writer ->
                 writer.append(record.toString())
-                writer.append('\\n')
+                writer.append('\n')
             }
         }
     }
