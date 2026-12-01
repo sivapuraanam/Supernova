@@ -1,8 +1,14 @@
 package com.supernova.launcher.notification
 
 import android.app.Notification
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
@@ -14,14 +20,19 @@ import java.io.OutputStreamWriter
 import java.nio.charset.StandardCharsets
 
 /**
- * Append-only, app-private notification observation log.
+ * Append-only notification observation log for development study.
  *
- * All extraction and disk I/O run on one worker thread. Notification content
- * is intentionally never written to Logcat or transmitted off-device.
+ * On Android 10+, records are written to the shared Downloads/Supernova
+ * directory through MediaStore. On Android 9, the app-specific external
+ * Documents directory is used because shared Downloads requires a legacy
+ * storage permission. All extraction and disk I/O run on one worker thread.
+ * Notification content is intentionally never written to Logcat or
+ * transmitted off-device.
  */
 internal object NotificationObservationRecorder {
-    private const val DIRECTORY = "notification-study"
     private const val FILE_NAME = "notifications.jsonl"
+    private const val RELATIVE_DIRECTORY = "${Environment.DIRECTORY_DOWNLOADS}/Supernova/"
+    private const val MIME_TYPE = "application/x-ndjson"
     private const val SCHEMA_VERSION = 1
     private const val ANDROID_Q = 29
     private const val ANDROID_R = 30
@@ -43,16 +54,68 @@ internal object NotificationObservationRecorder {
         handler.post {
             runCatching {
                 val record = notificationRecord(sbn, event, removalReason, rankingMap)
-                val directory = File(appContext.filesDir, DIRECTORY)
-                if (!directory.exists() && !directory.mkdirs()) {
-                    error("Unable to create notification study directory")
-                }
-                FileOutputStream(File(directory, FILE_NAME), true).use { stream ->
-                    OutputStreamWriter(stream, StandardCharsets.UTF_8).use { writer ->
-                        writer.append(record.toString())
-                        writer.append('\n')
-                    }
-                }
+                appendRecord(appContext, record)
+            }
+        }
+    }
+
+    private fun appendRecord(context: Context, record: JSONObject) {
+        if (Build.VERSION.SDK_INT >= ANDROID_Q) {
+            appendToDownloads(context, record)
+        } else {
+            appendToExternalAppDirectory(context, record)
+        }
+    }
+
+    private fun appendToDownloads(context: Context, record: JSONObject) {
+        val resolver = context.contentResolver
+        val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val projection = arrayOf(MediaStore.Downloads._ID)
+        val selection = "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH}=?"
+        val selectionArgs = arrayOf(FILE_NAME, RELATIVE_DIRECTORY)
+
+        val existingUri: Uri? = resolver.query(
+            collection,
+            projection,
+            selection,
+            selectionArgs,
+            null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                ContentUris.withAppendedId(collection, cursor.getLong(0))
+            } else {
+                null
+            }
+        }
+
+        val fileUri = existingUri ?: resolver.insert(
+            collection,
+            ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, FILE_NAME)
+                put(MediaStore.MediaColumns.MIME_TYPE, MIME_TYPE)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, RELATIVE_DIRECTORY)
+            }
+        ) ?: error("Unable to create notification study file in Downloads")
+
+        resolver.openOutputStream(fileUri, "wa")?.bufferedWriter(StandardCharsets.UTF_8)?.use { writer ->
+            writer.append(record.toString())
+            writer.append('\\n')
+        } ?: error("Unable to open notification study file in Downloads")
+    }
+
+    @Suppress("DEPRECATION")
+    private fun appendToExternalAppDirectory(context: Context, record: JSONObject) {
+        val directory = File(
+            context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: error("External storage unavailable"),
+            "Supernova"
+        )
+        if (!directory.exists() && !directory.mkdirs()) {
+            error("Unable to create notification study directory")
+        }
+        FileOutputStream(File(directory, FILE_NAME), true).use { stream ->
+            OutputStreamWriter(stream, StandardCharsets.UTF_8).use { writer ->
+                writer.append(record.toString())
+                writer.append('\\n')
             }
         }
     }
@@ -69,7 +132,7 @@ internal object NotificationObservationRecorder {
             .put("event", event)
             .put("capturedAt", System.currentTimeMillis())
             .put("packageName", sbn.packageName)
-            .put("operationPackage", if (android.os.Build.VERSION.SDK_INT >= ANDROID_Q) sbn.opPkg else null)
+            .put("operationPackage", if (Build.VERSION.SDK_INT >= ANDROID_Q) sbn.opPkg else null)
             .put("key", sbn.key)
             .put("id", sbn.id)
             .put("tag", sbn.tag)
@@ -77,7 +140,7 @@ internal object NotificationObservationRecorder {
             .put("postTime", sbn.postTime)
             .put("groupKey", sbn.groupKey)
             .put("isGroup", sbn.isGroup)
-            .put("isAppGroup", if (android.os.Build.VERSION.SDK_INT >= ANDROID_R) sbn.isAppGroup else false)
+            .put("isAppGroup", if (Build.VERSION.SDK_INT >= ANDROID_R) sbn.isAppGroup else false)
             .put("overrideGroupKey", sbn.overrideGroupKey)
             .put("isGroupSummary", (notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0)
             .put("isClearable", sbn.isClearable)
@@ -90,7 +153,6 @@ internal object NotificationObservationRecorder {
         rankingRecord(sbn, rankingMap)?.let { result.put("ranking", it) }
         return result
     }
-
 
     /**
      * StatusBarNotification exposes the numeric user ID through this legacy
@@ -114,7 +176,7 @@ internal object NotificationObservationRecorder {
             .put("matchesInterruptionFilter", ranking.matchesInterruptionFilter())
             .put(
                 "lockscreenVisibilityOverride",
-                if (android.os.Build.VERSION.SDK_INT >= ANDROID_S) {
+                if (Build.VERSION.SDK_INT >= ANDROID_S) {
                     ranking.lockscreenVisibilityOverride
                 } else {
                     JSONObject.NULL
@@ -125,11 +187,11 @@ internal object NotificationObservationRecorder {
             .put("channelId", ranking.channel?.id)
             .put("importanceExplanation", ranking.importanceExplanation?.toString())
             .put("isSuspended", ranking.isSuspended)
-            .put("isConversation", if (android.os.Build.VERSION.SDK_INT >= ANDROID_S) ranking.isConversation else false)
-            .put("canBubble", if (android.os.Build.VERSION.SDK_INT >= ANDROID_Q) ranking.canBubble() else false)
+            .put("isConversation", if (Build.VERSION.SDK_INT >= ANDROID_S) ranking.isConversation else false)
+            .put("canBubble", if (Build.VERSION.SDK_INT >= ANDROID_Q) ranking.canBubble() else false)
             .put(
                 "lastAudiblyAlertedMillis",
-                if (android.os.Build.VERSION.SDK_INT >= ANDROID_Q) ranking.lastAudiblyAlertedMillis else JSONObject.NULL
+                if (Build.VERSION.SDK_INT >= ANDROID_Q) ranking.lastAudiblyAlertedMillis else JSONObject.NULL
             )
     }
 
@@ -146,10 +208,10 @@ internal object NotificationObservationRecorder {
             .put("color", notification.color)
             .put("tickerText", notification.tickerText?.toString())
             .put("timeoutAfter", notification.timeoutAfter)
-            .put("shortcutId", if (android.os.Build.VERSION.SDK_INT >= ANDROID_Q) notification.shortcutId else null)
+            .put("shortcutId", if (Build.VERSION.SDK_INT >= ANDROID_Q) notification.shortcutId else null)
             .put(
                 "bubbleMetadataPresent",
-                android.os.Build.VERSION.SDK_INT >= ANDROID_Q && notification.bubbleMetadata != null
+                Build.VERSION.SDK_INT >= ANDROID_Q && notification.bubbleMetadata != null
             )
             .put("contentIntentPresent", notification.contentIntent != null)
             .put("deleteIntentPresent", notification.deleteIntent != null)
