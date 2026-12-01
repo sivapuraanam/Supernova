@@ -10,7 +10,7 @@ set -euo pipefail
 
 BRANCH="notification-classification"
 PACKAGE="com.supernova.launcher.debug"
-APK="app/build/outputs/apk/debug/app-debug.apk"
+APK_RELATIVE="app/build/outputs/apk/debug/app-debug.apk"
 
 fail() {
   printf 'ERROR: %s\n' "$*" >&2
@@ -19,6 +19,7 @@ fail() {
 
 command -v git >/dev/null 2>&1 || fail "git is not installed."
 command -v java >/dev/null 2>&1 || fail "Java is not installed. Install JDK 17."
+command -v su >/dev/null 2>&1 || fail "su is required to use the existing root-owned ADB authorization."
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || fail "Run this script inside the Supernova Git checkout."
 cd "$ROOT"
@@ -36,26 +37,24 @@ git pull --ff-only origin "$BRANCH"
 printf '\n==> Building debug APK\n'
 ./gradlew --no-daemon assembleDebug
 
+APK="$ROOT/$APK_RELATIVE"
 [[ -s "$APK" ]] || fail "Build completed but APK was not found at $APK."
 
-# Prefer the distro ADB binary. Some Android SDK platform-tools binaries
-# downloaded for x86-64 cannot execute in the ARM64 proot environment.
+# Prefer Ubuntu's ARM64-compatible ADB. Run ADB as root because the phone's
+# wireless-debugging authorization was paired under the root account.
 if [[ -x /usr/bin/adb ]]; then
   ADB=/usr/bin/adb
-elif command -v adb >/dev/null 2>&1; then
-  ADB="$(command -v adb)"
+elif [[ -x /usr/lib/android-sdk/platform-tools/adb ]]; then
+  ADB=/usr/lib/android-sdk/platform-tools/adb
 else
-  fail "ADB was not found. Install the Ubuntu android-sdk-platform-tools package."
+  fail "Ubuntu ADB was not found. Install android-sdk-platform-tools."
 fi
 
-# Use the already-running local ADB server, which may have been started as
-# root and holds the phone's existing wireless-debugging authorization.
-export ADB_SERVER_SOCKET="${ADB_SERVER_SOCKET:-tcp:127.0.0.1:5037}"
+printf '\n==> Checking the connected phone\n'
+DEVICE_COUNT="$(su -c "$ADB devices" | awk 'NR > 1 && $2 == "device" { count++ } END { print count+0 }')"
+[[ "$DEVICE_COUNT" -eq 1 ]] || fail "Expected exactly one online ADB device; found $DEVICE_COUNT. Reconnect the phone with root ADB, then retry."
 
-DEVICE_COUNT="$("$ADB" devices | awk 'NR > 1 && $2 == "device" { count++ } END { print count+0 }')"
-[[ "$DEVICE_COUNT" -eq 1 ]] || fail "Expected exactly one online ADB device; found $DEVICE_COUNT. Reconnect the phone and run this script again."
+printf '\n==> Installing debug APK\n'
+su -c "$ADB install -t -r '$APK'"
 
-printf '\n==> Installing %s\n' "$APK"
-"$ADB" install -t -r "$APK"
-
-printf '\nInstalled successfully: %s\n' "$PACKAGE"
+printf '\nInstalled successfully: $PACKAGE\n'
